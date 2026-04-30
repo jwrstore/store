@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JWR Store - Modern</title>
+  <style>
+    /* Basic reset */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#f3f6f9; color:#222; }
+
+    /* Header */
+    header { background: linear-gradient(135deg,#ff7a00 0%,#ff3d81 100%); color:#fff; padding:1.6rem 1rem; text-align:center; box-shadow:0 6px 18px rgba(0,0,0,0.12); }
+    header h1 { font-size:1.8rem; letter-spacing:0.3px; }
+    header p { margin-top:6px; opacity:0.95; }
+
+    /* Page layout */
+    .container { max-width:1200px; margin:1.2rem auto; display:grid; grid-template-columns: 260px 1fr; gap:1.2rem; padding:0 1rem; }
+    @media (max-width:980px) { .container { grid-template-columns: 1fr; } }
+
+    /* Sidebar / Navigation */
+    aside.sidebar { background:#fff; border-radius:12px; padding:1rem; box-shadow:0 6px 18px rgba(16,24,40,0.06); height:max-content; position:sticky; top:20px; }
+    .brand { display:flex; align-items:center; gap:0.6rem; margin-bottom:0.8rem; }
+    .brand .logo { width:44px; height:44px; background:linear-gradient(135deg,#ff7a00,#ff3d81); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; }
+    nav.cat-list { margin-top:8px; }
+    nav.cat-list button { width:100%; text-align:left; background:transparent; border:0; padding:0.6rem 0.5rem; font-weight:600; color:#111; cursor:pointer; border-radius:8px; transition:background .15s; }
+    nav.cat-list button:hover { background:#fff3f0; }
+    nav.cat-list button.active { background:linear-gradient(90deg,#fff0e6,#fff); box-shadow:0 4px 10px rgba(255,90,90,0.06); color:#d63b6a; }
+
+    /* Search + filters */
+    .controls { display:flex; gap:0.6rem; margin-top:1rem; }
+    .controls input[type="search"] { flex:1; padding:0.6rem; border-radius:8px; border:1px solid #e6e9ee; }
+    .controls button { padding:0.6rem 0.9rem; border-radius:8px; border:0; background:#ff7a00; color:#fff; cursor:pointer; font-weight:600; }
+
+    /* Products grid */
+    main.products-area { background:transparent; }
+    .products { display:grid; gap:1rem; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    .category-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem; }
+    .category-title h2 { font-size:1.1rem; color:#111; }
+    .product { background:#fff; border-radius:12px; padding:0.9rem; box-shadow:0 6px 18px rgba(16,24,40,0.04); display:flex; flex-direction:column; gap:0.6rem; }
+    .thumb { height:140px; border-radius:8px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; color:#8b95a3; font-weight:600; }
+    .product h3 { font-size:0.98rem; color:#111; }
+    .price { font-weight:700; color:#ff5f2e; }
+    .actions { margin-top:auto; display:flex; gap:0.6rem; align-items:center; }
+    .actions button { flex:1; padding:0.6rem; border-radius:8px; border:0; cursor:pointer; font-weight:700; }
+    .add { background:linear-gradient(90deg,#ff7a00,#ff3d81); color:#fff; }
+    .info-btn { background:#f3f4f6; color:#111; }
+
+    /* Cart */
+    #cart { position:fixed; right:20px; top:80px; width:360px; max-width:calc(100% - 40px); background:#fff; border-radius:12px; box-shadow:0 14px 40px rgba(2,6,23,0.12); padding:1rem; transform:translateX(420px); transition:transform .25s ease; z-index:9999; }
+    #cart.open { transform:translateX(0); }
+    #cart h3 { margin-bottom:0.6rem; }
+    #cart .item { display:flex; gap:0.6rem; align-items:center; padding:0.5rem 0; border-bottom:1px solid #f0f2f5; }
+    #cart .item:last-child { border-bottom:0; }
+    #cart .item .meta { flex:1; }
+    #cart .qty { display:flex; gap:0.4rem; align-items:center; margin-top:6px; }
+    #cart .qty button { border:0; padding:6px 8px; border-radius:6px; background:#f3f4f6; cursor:pointer; }
+    #cart .remove { background:transparent; border:0; color:#d63b6a; cursor:pointer; font-weight:700; }
+
+    /* Cart toggle */
+    .cart-toggle { position:fixed; right:0; top:50%; transform:translateY(-50%); background:linear-gradient(90deg,#ff7a00,#ff3d81); color:#fff; border:0; padding:0.8rem 0.9rem; border-radius:10px 0 0 10px; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,0.12); z-index:10000; }
+
+    /* Footer */
+    footer { margin-top:2rem; text-align:center; padding:1rem 0.5rem; color:#6b7280; font-size:0.95rem; }
+
+    /* Small screens */
+    @media (max-width:640px) {
+      #cart { width:100%; left:0; right:0; top:auto; bottom:0; transform:translateY(420px); border-radius:12px 12px 0 0; }
+      #cart.open { transform:translateY(0); }
+      .cart-toggle { right:12px; top:auto; bottom:18px; transform:none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>JWR Store</h1>
+    <p>Your one-stop shop — now in ₹ (INR) • Safe, fast & friendly.</p>
+  </header>
+
+  <div class="container">
+    <!-- SIDEBAR / NAVIGATION (separated) -->
+    <aside class="sidebar" aria-label="Categories & Filters">
+      <div class="brand">
+        <div class="logo">JWR</div>
+        <div>
+          <strong>JWR Store</strong><br><small style="opacity:.7">Shop smarter</small>
+        </div>
+      </div>
+
+      <nav class="cat-list" id="categoryList" aria-label="Product Categories">
+        <!-- Buttons are wired in JS; first one gets .active -->
+        <button data-target="fashion" class="active">Fashion</button>
+        <button data-target="electronics">Electronics</button>
+        <button data-target="watches">Watches</button>
+        <button data-target="shoes">Shoes</button>
+        <button data-target="groceries">Groceries</button>
+      </nav>
+
+      <div style="margin-top:12px">
+        <div class="controls">
+          <input id="searchBox" type="search" placeholder="Search products, e.g. Jacket" />
+          <button id="clearSearch">Clear</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.92rem; color:#6b7280;">
+        <p><strong>Tip:</strong> Tap product "Add" to add to your cart. You can change qty or remove in the cart.</p>
+      </div>
+    </aside>
+
+    <!-- PRODUCTS AREA -->
+    <main class="products-area" id="productsArea">
+      <!-- FASHION (12 items) -->
+      <section id="fashion" class="category" data-name="Fashion">
+        <div class="category-title"><h2>Fashion</h2><small>15 items</small></div>
+        <div class="products">
+          <div class="product" data-name="Casual Shirt" data-price="799"><div class="thumb"><img src="https://static.vecteezy.com/system/resources/thumbnails/057/186/433/small/the-black-short-sleeve-shirt-with-pocket-and-button-up-design-perfect-for-casual-wear-png.png" height="135" width="180"></div><h3>Casual Shirt</h3><div class="price">₹799</div><div class="actions"><button class="add" data-name="Casual Shirt" data-price="799">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Denim Jeans" data-price="1499"><div class="thumb"><img src="https://i.ebayimg.com/images/g/Z7cAAOSwWnJkhGPp/s-l1200.jpg" height="150" width="250"></div><h3>Denim Jeans</h3><div class="price">₹1,499</div><div class="actions"><button class="add" data-name="Denim Jeans" data-price="1499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Leather Jacket" data-price="2999"><div class="thumb"><img src="https://www.pngplay.com/wp-content/uploads/4/Leather-Jacket-Download-Free-PNG.png"height="135" width="200"></div><h3>Leather Jacket</h3><div class="price">₹2,999</div><div class="actions"><button class="add" data-name="Leather Jacket" data-price="2999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Designer Kurta" data-price="1299"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20241009/ourmid/pngtree-elegant-tradition-indian-orange-kurta-adorned-with-gold-accents-png-image_14000094.png"height="135" width="160"></div><h3>Designer Kurta</h3><div class="price">₹1,299</div><div class="actions"><button class="add" data-name="Designer Kurta" data-price="1299">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Silk Saree" data-price="2199"><div class="thumb"><img src="https://m.media-amazon.com/images/I/814S62q0rrL._SY741_.jpg"height="150" width="250"></div><h3>Silk Saree</h3><div class="price">₹2,199</div><div class="actions"><button class="add" data-name="Silk Saree" data-price="2199">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Cap" data-price="399"><div class="thumb"><img src="https://image.hm.com/assets/hm/cc/da/ccda7c5b7e45e726b1ff2dd5e7b32337a689488e.jpg?imwidth=768"height="130" width="150"></div><h3> Cap</h3><div class="price">₹399</div><div class="actions"><button class="add" data-name=" Cap" data-price="399">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Formal Shirt" data-price="999"><div class="thumb"><img src="premium-photo/dress-shirt-isolated-white-background_943281-84745.jpg?w=360"height="150" width="250"></div><h3>Formal Shirt</h3><div class="price">₹999</div><div class="actions"><button class="add" data-name="Formal Shirt" data-price="999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Winter Hoodie" data-price="1299"><div class="thumb"><img src="https://m.media-amazon.com/images/I/51F1xobGQNL._SX679_.jpg"height="140" width="250"></div><h3>Winter Hoodie</h3><div class="price">₹1,299</div><div class="actions"><button class="add" data-name="Winter Hoodie" data-price="1299">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Casual Shorts" data-price="699"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240801/ourmid/pngtree-men-s-casual-cargo-cut-pants-shorts-png-image_13321361.png"height="150" width="250"></div><h3>Casual Shorts</h3><div class="price">₹699</div><div class="actions"><button class="add" data-name="Casual Shorts" data-price="699">Add</button><button class="info-btn">Info</button></div></div>
+<div class="product" data-name="Casual Shirt" data-price="799"><div class="thumb"><img src="https://static.vecteezy.com/system/resources/thumbnails/070/649/444/small/red-and-black-plaid-long-sleeve-casual-shirt-png.png" height="135" width="180"></div><h3>Casual Shirt</h3><div class="price">₹799</div><div class="actions"><button class="add" data-name="Casual Shirt" data-price="799">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Formal pant" data-price="799"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20241102/original/pngtree-3d-dreas-pant-for-man-png-image_16627036.png" height="130" width="170"></div><h3>Formal pant</h3><div class="price">₹799</div><div class="actions"><button class="add" data-name="Formal pant" data-price="799">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Hoodie" data-price="2999"><div class="thumb"><img src="https://pngimg.com/d/hoodie_PNG4.png"height="135" width="170"></div><h3>Hoodie</h3><div class="price">₹1500</div><div class="actions"><button class="add" data-name="Hoodie" data-price="1500">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Summer Dress" data-price="1199"><div class="thumb"><img src="https://static.vecteezy.com/system/resources/previews/045/800/425/non_2x/woman-dress-isolated-on-transparent-background-free-png.png"height="120" width="210"></div><h3>Summer Dress</h3><div class="price">₹1,199</div><div class="actions"><button class="add" data-name="Summer Dress" data-price="1199">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Ethnic Lehenga" data-price="3499"><div class="thumb"><img src="https://static.vecteezy.com/system/resources/previews/059/914/207/non_2x/a-maroon-colored-lehenga-choli-with-gold-embroidery-free-png.png"height="135" width="250"></div><h3>Ethnic Lehenga</h3><div class="price">₹3,499</div><div class="actions"><button class="add" data-name="Ethnic Lehenga" data-price="3499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Sports Jersey" data-price="899"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20230921/ourmid/pngtree-white-and-yellow-sports-jersey-mockup-front-and-back-view-generative-png-image_10143284.png"height="150" width="250"></div><h3>Sports Jersey</h3><div class="price">₹899</div><div class="actions"><button class="add" data-name="Sports Jersey" data-price="899">Add</button><button class="info-btn">Info</button></div></div>
+        </div>
+      </section>
+
+      <!-- ELECTRONICS (12 items) -->
+      <section id="electronics" class="category" style="display:none;" data-name="Electronics">
+        <div class="category-title"><h2>Electronics</h2><small>12 items</small></div>
+        <div class="products">
+          <div class="product" data-name="Smartphone" data-price="14999"><div class="thumb"><img src="https://p2-ofp.static.pub//fes/cms/2025/05/28/xpms2jxp2in59n33w08l96q1er9n3d741830.png"height="150" width="170"></div><h3>Moto g86 power</h3><div class="price">₹14,999</div><div class="actions"><button class="add" data-name="Smartphone" data-price="14999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Laptop" data-price="49999"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20250522/ourmid/pngtree-modern-laptop-computer-with-screen-open-technology-digital-device-png-image_16345445.png"height="150" width="180"></div><h3>Laptop</h3><div class="price">₹49,999</div><div class="actions"><button class="add" data-name="Laptop" data-price="49999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Bluetooth Headphones" data-price="1499"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20250321/ourmid/pngtree-wireless-headphone-png-image_15830312.png"height="120" width="200"></div><h3>Bluetooth Headphones</h3><div class="price">₹1,499</div><div class="actions"><button class="add" data-name="Bluetooth Headphones" data-price="1499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Tablet" data-price="19999"><div class="thumb"><img src="https://pngimg.com/d/tablet_PNG8600.png"height="150" width="250"></div><h3>Tablet</h3><div class="price">₹19,999</div><div class="actions"><button class="add" data-name="Tablet" data-price="19999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Smartwatch" data-price="3999"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240309/ourmid/pngtree-the-smartwatch-banner-png-image_11919210.png"height="150" width="250"></div><h3>Smartwatch</h3><div class="price">₹3,999</div><div class="actions"><button class="add" data-name="Smartwatch" data-price="3999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="LED TV" data-price="25999"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20250121/original/pngtree-digital-smart-tv-clipart-vector-png-image_19967153.png"height="150" width="250"></div><h3>LED TV</h3><div class="price">₹25,999</div><div class="actions"><button class="add" data-name="LED TV" data-price="25999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Digital Camera" data-price="65499"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240905/ourmid/pngtree-black-dslr-camera-with-large-lens-clipart-illustration-stock-photo-png-image_13758787.png"height="150" width="250"></div><h3>Digital Camera</h3><div class="price">₹65499</div><div class="actions"><button class="add" data-name="Digital Camera" data-price="65499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Power Bank" data-price="899"><div class="thumb"><img src="https://www.pngarts.com/files/9/Smartphone-Power-Bank-Transparent-Background-PNG.png"height="150" width="250"></div><h3>Power Bank</h3><div class="price">₹899</div><div class="actions"><button class="add" data-name="Power Bank" data-price="899">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Wireless Mouse" data-price="499"><div class="thumb"><img src="https://pngimg.com/d/computer_mouse_PNG7677.png"height="150" width="250"></div><h3>Wireless Mouse</h3><div class="price">₹499</div><div class="actions"><button class="add" data-name="Wireless Mouse" data-price="499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Mechanical Keyboard" data-price="1299"><div class="thumb"><img src="https://www.pngplay.com/wp-content/uploads/13/Gaming-Keyboard-Transparent-Free-PNG.png"height="130" width="200"></div><h3>Mechanical Keyboard</h3><div class="price">₹1,299</div><div class="actions"><button class="add" data-name="Mechanical Keyboard" data-price="1299">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Bluetooth Speaker" data-price="1799"><div class="thumb"><img src="https://pngimg.com/d/wireless_speaker_PNG28.png"height="150" width="250"></div><h3>Bluetooth Speaker</h3><div class="price">₹1,799</div><div class="actions"><button class="add" data-name="Bluetooth Speaker" data-price="1799">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Fitness Band" data-price="999"><div class="thumb"><img src="https://static.vecteezy.com/system/resources/previews/053/238/231/non_2x/a-fitness-tracker-device-isolated-on-a-transparent-background-free-png.png"height="150" width="250"></div><h3>Fitness Band</h3><div class="price">₹999</div><div class="actions"><button class="add" data-name="Fitness Band" data-price="999">Add</button><button class="info-btn">Info</button></div></div>
+        </div>
+      </section>
+
+      <!-- WATCHES (12 items) -->
+      <section id="watches" class="category" style="display:none;" data-name="Watches">
+        <div class="category-title"><h2>Watches</h2><small>12 items</small></div>
+        <div class="products">
+          <div class="product" data-name="Classic Analog Watch" data-price="1999"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20230906/ourmid/pngtree-wristwatch-analog-classic-brown-leather-strap-watch-png-image_10001801.png"height="150" width="250"></div><h3>Classic Analog Watch</h3><div class="price">₹1,999</div><div class="actions"><button class="add" data-name="Classic Analog Watch" data-price="1999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Digital Sports Watch" data-price="1299"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20250105/original/pngtree-stylish-black-sports-watch-png-image_18749120.png"height="130" width="220"></div><h3>Digital Sports Watch</h3><div class="price">₹1,299</div><div class="actions"><button class="add" data-name="Digital Sports Watch" data-price="1299">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Luxury Chronograph" data-price="5999"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20241108/ourmid/pngtree-luxury-men-s-chronograph-watch-stainless-steel-bracelet-rose-gold-bezel-png-image_14306035.png"height="130" width="220"></div><h3>Luxury Chronograph</h3><div class="price">₹5,999</div><div class="actions"><button class="add" data-name="Luxury Chronograph" data-price="5999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Smart Fitness Watch" data-price="2999"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20241025/ourmid/pngtree-smart-watch-png-image_14171827.png"height="150" width="250"></div><h3>Smart Fitness Watch</h3><div class="price">₹2,999</div><div class="actions"><button class="add" data-name="Smart Fitness Watch" data-price="2999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Kids Cartoon Watch" data-price="499"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20250228/original/pngtree-kids-cartoon-watch-png-image_20532234.png"height="130" width="220"></div><h3>Kids Cartoon Watch</h3><div class="price">₹499</div><div class="actions"><button class="add" data-name="Kids Cartoon Watch" data-price="499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Couple Watch Set" data-price="3499"><div class="thumb"><img src="https://www.swisstimehouse.com/131231-medium_default/titan-17672596km01-couples-watch.jpg"height="150" width="230"></div><h3>Couple Watch Set</h3><div class="price">₹3,499</div><div class="actions"><button class="add" data-name="Couple Watch Set" data-price="3499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Vintage Style Watch" data-price="2499"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240728/ourmid/pngtree-vintage-watches-png-image_13267337.png"height="150" width="250"></div><h3>Vintage Style Watch</h3><div class="price">₹2,499</div><div class="actions"><button class="add" data-name="Vintage Style Watch" data-price="2499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Metal Strap Watch" data-price="1799"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20250124/original/pngtree-stainless-steel-mens-watch-png-image_20333018.png"height="120" width="220"></div><h3>Metal Strap Watch</h3><div class="price">₹1,799</div><div class="actions"><button class="add" data-name="Metal Strap Watch" data-price="1799">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Digital LED Watch" data-price="999"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20250429/ourmid/pngtree-waterproof-digital-led-smart-watch-for-men-png-image_15965227.png"height="150" width="250"></div><h3>Digital LED Watch</h3><div class="price">₹999</div><div class="actions"><button class="add" data-name="Digital LED Watch" data-price="999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Minimal Style Watch" data-price="1499"><div class="thumb"><img src="https://static.vecteezy.com/system/resources/previews/056/029/242/non_2x/a-sleek-minimalist-watch-with-a-round-black-dial-free-png.png"height="130" width="220"></div><h3>Minimal Style Watch</h3><div class="price">₹1,499</div><div class="actions"><button class="add" data-name="Minimal Style Watch" data-price="1499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Smart Hybrid Watch" data-price="3999"><div class="thumb"><img src="https://www.casio.com/content/casio/locales/europe/en-gb/products/watches/types/men-hybrid-watches/_jcr_content/root/responsivegrid/container_671877457_/accordion_copy_copy_/item_1/container_4844771/container_copy/container_copy_copy__1729481584/container_copy/image_copy.casiocoreimg.png/1748028809889/efv-c110l-1av.png"height="130" width="220"></div><h3>Smart Hybrid Watch</h3><div class="price">₹3,999</div><div class="actions"><button class="add" data-name="Smart Hybrid Watch" data-price="3999">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Pilot Chrono" data-price="2799"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240623/ourmid/pngtree-mens-watch-with-leather-strap-and-white-dial-isolated-on-a-png-image_12821031.png"height="150" width="250"></div><h3>Pilot Chrono</h3><div class="price">₹2,799</div><div class="actions"><button class="add" data-name="Pilot Chrono" data-price="2799">Add</button><button class="info-btn">Info</button></div></div>
+        </div>
+      </section>
+
+      <!-- SHOES (15 items) -->
+      <section id="shoes" class="category" style="display:none;" data-name="Shoes">
+        <div class="category-title"><h2>Shoes</h2><small>15 items</small></div>
+        <div class="products">
+          <div class="product" data-name="Casual Sneakers" data-price="2199"><div class="thumb"><img src="https://pics.clipartpng.com/Orange_Sneakers_PNG_Clipart-391.png"height="130" width="200"></div><h3>Casual Sneakers</h3><div class="price">₹2,199</div><div class="actions"><button class="add" data-name="Casual Sneakers" data-price="2199">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Leather Boots" data-price="3499"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20250109/original/pngtree-3d-brown-leather-boots-on-transparent-background-png-image_18963756.png"height="110" width="200"></div><h3>Leather Boots</h3><div class="price">₹3,499</div><div class="actions"><button class="add" data-name="Leather Boots" data-price="3499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Men Loafers" data-price="1899"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20231008/ourmid/pngtree-hyper-realistic-loafers-transparent-background-png-image_10197262.png"height="150" width="250"></div><h3>Men Loafers</h3><div class="price">₹1,899</div><div class="actions"><button class="add" data-name="Men Loafers" data-price="1899">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Comfort Sandals" data-price="1099"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20231110/original/pngtree-woman-summer-sandal-shoe-on-white-comfort-photo-png-image_13529307.png"height="150" width="250"></div><h3>Comfort Sandals</h3><div class="price">₹1,099</div><div class="actions"><button class="add" data-name="Comfort Sandals" data-price="1099">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Flip Flops" data-price="599"><div class="thumb"><img src="https://img.freepik.com/3d-models/v2/3/B/J/F/7/C/I/3BJF7CIY/slide-sandals-poster-1.png"height="190" width="150"></div><h3>Flip Flops</h3><div class="price">₹599</div><div class="actions"><button class="add" data-name="Flip Flops" data-price="599">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Women Heels" data-price="1799"><div class="thumb"><img src="https://pics.clipartpng.com/Black_Womens_High_Heels_PNG_Clip_Art-2825.png"height="110" width="200"></div><h3>Women Heels</h3><div class="price">₹1,799</div><div class="actions"><button class="add" data-name="Women Heels" data-price="1799">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Formal Shoes" data-price="2499"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20250516/ourmid/pngtree-men-s-formal-shoes-on-a-plain-solid-colour-background-png-image_16302624.png"height="150" width="250"></div><h3>Formal Shoes</h3><div class="price">₹2,499</div><div class="actions"><button class="add" data-name="Formal Shoes" data-price="2499">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Running Shoes" data-price="2199"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20250428/original/pngtree-red-and-black-sports-shoes-png-image_20882697.png"height="150" width="200"></div><h3>Running Shoes</h3><div class="price">₹2,199</div><div class="actions"><button class="add" data-name="Running Shoes" data-price="2199">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Canvas Shoes" data-price="899"><div class="thumb"><img src="https://static.vecteezy.com/system/resources/previews/046/678/760/non_2x/blue-and-white-shoe-on-isolated-transparent-background-png.png"height="150" width="250"></div><h3>Canvas Shoes</h3><div class="price">₹899</div><div class="actions"><button class="add" data-name="Canvas Shoes" data-price="899">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Trail Hiking Shoes" data-price="3299"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240129/ourmid/pngtree-hiking-boots-travel-3d-illustration-png-image_11564688.png"height="150" width="250"></div><h3>Trail Hiking Shoes</h3><div class="price">₹3,299</div><div class="actions"><button class="add" data-name="Trail Hiking Shoes" data-price="3299">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Slip On Shoes" data-price="1099"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20250429/ourmid/pngtree-comfy-men-s-navy-blue-slip-on-shoes-for-everyday-style-png-image_16006167.png"height="150" width="250"></div><h3>Slip On Shoes</h3><div class="price">₹1,099</div><div class="actions"><button class="add" data-name="Slip On Shoes" data-price="1099">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Soccer Boots" data-price="2499"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20230425/original/pngtree-mens-sports-red-football-shoes-png-image_9097428.png"height="150" width="250"></div><h3>Soccer Boots</h3><div class="price">₹2,499</div><div class="actions"><button class="add" data-name="Soccer Boots" data-price="2499">Add</button><button class="info-btn">Info</button></div></div>
+<div class="product" data-name="Crocs" data-price="299"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240627/ourmid/pngtree-4th-of-july-croc-shoe-png-image_12897799.png"height="150" width="200"></div><h3> Crocs</h3><div class="price">₹299</div><div class="actions"><button class="add" data-name="Crocs" data-price="299">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Casual Shoes" data-price="1300"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20240621/ourmid/pngtree-black-brand-names-mens-leather-strap-casual-shoes-russian-boat-for-png-image_12813002.png"height="130" width="200"></div><h3>Casual Shoes</h3><div class="price">₹1300</div><div class="actions"><button class="add" data-name="Slip On Shoes" data-price="1099">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Sport Shoes" data-price="1500"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20240901/original/pngtree-sports-shoes-png-image_15910407.png"height="120" width="180"></div><h3>Sport Shoes</h3><div class="price">₹1500</div><div class="actions"><button class="add" data-name="Sport Shoes" data-price="1500">Add</button><button class="info-btn">Info</button></div></div>
+        </div>
+      </section>
+
+      <!-- GROCERIES (12 items) -->
+      <section id="groceries" class="category" style="display:none;" data-name="Groceries">
+        <div class="category-title"><h2>Groceries</h2><small>12 items</small></div>
+        <div class="products">
+          <div class="product" data-name="Apple (1 pc)" data-price="60"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20240212/original/pngtree-big-apple-png-image_14291807.png"height=130" width="200"></div><h3>Apple (1 pc)</h3><div class="price">₹60</div><div class="actions"><button class="add" data-name="Apple (1 pc)" data-price="60">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Bread (Loaf)" data-price="40"><div class="thumb"><img src="https://harvestgold.in/image/ProductImage/818a8a255136cbe36165ad397ee9a2b4.png"height=120" width="250"></div><h3>Bread (Loaf)</h3><div class="price">₹40</div><div class="actions"><button class="add" data-name="Bread (Loaf)" data-price="40">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Milk (1L)" data-price="50"><div class="thumb"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxfS_qsaLWqoeV0EI4BjvZkmeCNq5rijxDLA&s"height=150" width="250"></div><h3>Milk (1L)</h3><div class="price">₹50</div><div class="actions"><button class="add" data-name="Milk (1L)" data-price="50">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Eggs (6 pcs)" data-price="70"><div class="thumb"><img src="https://png.pngtree.com/png-vector/20250606/ourmid/pngtree-chicken-eggs-isolated-on-transparent-background-png-image_16464753.png"height=100" width="180"></div><h3>Eggs (6 pcs)</h3><div class="price">₹70</div><div class="actions"><button class="add" data-name="Eggs (6 pcs)" data-price="70">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Rice (1 kg)" data-price="90"><div class="thumb"><img src="https://pngfile.net/files/preview/800x800/21590765524t6gwu0mbjaqnx5cnnjxhrorha2kftjc2ogwtgizsfmt5hamj3iknuposmgogdxpavnqq2iycs7diuqzgf3dfmbgozbt5omuon1gs.png"height=120" width="160"></div><h3>Rice (1 kg)</h3><div class="price">₹90</div><div class="actions"><button class="add" data-name="Rice (1 kg)" data-price="90">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Atta (1 kg)" data-price="60"><div class="thumb"><img src="https://www.mystore.in/s/62ea2c599d1398fa16dbae0a/67afff2afb10b8cb98d19947/8901725121648_1-640x640.png"height=120" width="200"></div><h3>Atta (1 kg)</h3><div class="price">₹60</div><div class="actions"><button class="add" data-name="Atta (1 kg)" data-price="60">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Sugar (1 kg)" data-price="45"><div class="thumb"><img src="https://www.bbassets.com/media/uploads/p/l/40253563_1-madhur-sugar-pure-hygienic-fine-grain-natural-sulphur-free.jpg"height=100" width="150"></div><h3>Sugar (1 kg)</h3><div class="price">₹45</div><div class="actions"><button class="add" data-name="Sugar (1 kg)" data-price="45">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Tea (100g)" data-price="120"><div class="thumb"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRsfTVghutEcRPHZ3MB9t-aLT15SJK305vwog&s"height=150" width="220"></div><h3>Tea (100g)</h3><div class="price">₹120</div><div class="actions"><button class="add" data-name="Tea (100g)" data-price="120">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Salt (1 kg)" data-price="25"><div class="thumb"><img src="https://www.tatanutrikorner.com/cdn/shop/files/salt_ffa481ef-2b73-4a01-8112-5e72f6e3ee31.png?v=1748858210"height=130" width="200"></div><h3>Salt (1 kg)</h3><div class="price">₹25</div><div class="actions"><button class="add" data-name="Salt (1 kg)" data-price="25">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Cooking Oil (1L)" data-price="180"><div class="thumb"><img src="https://png.pngtree.com/png-clipart/20250430/original/pngtree-bottle-of-vegetable-oil-package-for-1-liter-png-image_14786442.png"height=120" width="180"></div><h3>Cooking Oil (1L)</h3><div class="price">₹180</div><div class="actions"><button class="add" data-name="Cooking Oil (1L)" data-price="180">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Banana (1 dozen)" data-price="60"><div class="thumb"><img src="https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png"height=100" width="150"></div><h3>Banana (1 dozen)</h3><div class="price">₹60</div><div class="actions"><button class="add" data-name="Banana (1 dozen)" data-price="60">Add</button><button class="info-btn">Info</button></div></div>
+
+          <div class="product" data-name="Paneer (200g)" data-price="120"><div class="thumb"><img src="https://www.bbassets.com/media/uploads/p/l/40005958_3-gowardhan-fresh-paneer-classic-block.jpg"height=150" width="250"></div><h3>Paneer (200g)</h3><div class="price">₹120</div><div class="actions"><button class="add" data-name="Paneer (200g)" data-price="120">Add</button><button class="info-btn">Info</button></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Cart toggle button -->
+  <button class="cart-toggle" id="cartToggle">Cart 🛒</button>
+
+  <!-- Cart panel (separate) -->
+  <aside id="cart" aria-label="Shopping cart">
+    <h3>Shopping Cart</h3>
+    <div id="cartItemsContainer" aria-live="polite"></div>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <strong>Total:</strong><strong id="cartTotal">₹0</strong>
+    </div>
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      <button id="checkoutBtn" style="flex:1; padding:10px; border-radius:8px; background:linear-gradient(90deg,#ff7a00,#ff3d81); border:0; color:#fff; font-weight:700; cursor:pointer;">Checkout</button>
+      <button id="clearCartBtn" style="padding:10px; border-radius:8px; background:#f3f4f6; border:0; color:#111; cursor:pointer;">Clear</button>
+    </div>
+  </aside>
+
+  <footer>
+    &copy; <span id="year"></span> JWR Store — All rights reserved.
+  </footer>
+
+  <script>
+    // ---------- Utilities ----------
+    const qs = s => document.querySelector(s);
+    const qsa = s => Array.from(document.querySelectorAll(s));
+    const formatINR = n => '₹' + Number(n).toLocaleString('en-IN');
+
+    // ---------- Elements ----------
+    const categoryButtons = qsa('#categoryList button');
+    const categories = qsa('section.category');
+    const productsArea = qs('#productsArea');
+    const cartToggle = qs('#cartToggle');
+    const cartPanel = qs('#cart');
+    const cartItemsContainer = qs('#cartItemsContainer');
+    const cartTotalEl = qs('#cartTotal');
+    const searchBox = qs('#searchBox');
+    const clearSearchBtn = qs('#clearSearch');
+    const checkoutBtn = qs('#checkoutBtn');
+    const clearCartBtn = qs('#clearCartBtn');
+
+    // ---------- Cart State (with localStorage) ----------
+    let cart = JSON.parse(localStorage.getItem('jwr_cart') || '[]');
+
+    function saveCart() {
+      localStorage.setItem('jwr_cart', JSON.stringify(cart));
+    }
+
+    function calculateTotal() {
+      return cart.reduce((s, it) => s + it.price * it.qty, 0);
+    }
+
+    function renderCart() {
+      cartItemsContainer.innerHTML = '';
+      if (cart.length === 0) {
+        cartItemsContainer.innerHTML = '<p style="color:#6b7280">Your cart is empty.</p>';
+        cartTotalEl.textContent = formatINR(0);
+        return;
+      }
+
+      cart.forEach((item, idx) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'item';
+        wrapper.innerHTML = `
+          <div style="width:56px; height:56px; border-radius:8px; background:#fbf2ef; display:flex; align-items:center; justify-content:center; font-weight:700; color:#ff6a45;">
+            ${item.name.split(' ').slice(0,1)[0].slice(0,2).toUpperCase()}
+          </div>
+          <div class="meta">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+              <div style="font-weight:700">${item.name}</div>
+              <div style="font-weight:700; color:#ff5f2e">${formatINR(item.price * item.qty)}</div>
+            </div>
+            <div class="qty">
+              <div style="font-size:.9rem; color:#6b7280">Price: ${formatINR(item.price)}</div>
+              <div style="margin-left:auto; display:flex; gap:6px; align-items:center;">
+                <button data-action="dec" data-index="${idx}">-</button>
+                <div style="min-width:26px; text-align:center;">${item.qty}</div>
+                <button data-action="inc" data-index="${idx}">+</button>
+                <button class="remove" data-action="remove" data-index="${idx}" style="margin-left:8px;">Remove</button>
+              </div>
+            </div>
+          </div>
+        `;
+        cartItemsContainer.appendChild(wrapper);
+      });
+
+      cartTotalEl.textContent = formatINR(calculateTotal());
+    }
+
+    // ---------- Add to cart (delegated) ----------
+    document.addEventListener('click', function(e){
+      // Add button on product cards
+      if (e.target.matches('button.add')) {
+        const name = e.target.dataset.name;
+        const price = Number(e.target.dataset.price);
+        addToCart(name, price);
+      }
+
+      // Category toggle buttons in sidebar
+      if (e.target.closest('#categoryList button')) {
+        categoryButtons.forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        const target = e.target.dataset.target;
+        categories.forEach(sec => {
+          sec.style.display = sec.id === target ? '' : 'none';
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Cart quantity / remove controls
+      if (e.target.dataset.action) {
+        const idx = Number(e.target.dataset.index);
+        const action = e.target.dataset.action;
+        if (action === 'inc') { cart[idx].qty += 1; saveCart(); renderCart(); }
+        if (action === 'dec') { cart[idx].qty = Math.max(1, cart[idx].qty - 1); saveCart(); renderCart(); }
+        if (action === 'remove') { cart.splice(idx, 1); saveCart(); renderCart(); }
+      }
+    });
+
+    function addToCart(name, price) {
+      const found = cart.find(it => it.name === name);
+      if (found) {
+        found.qty += 1;
+      } else {
+        cart.push({ name, price: Number(price), qty: 1 });
+      }
+      saveCart();
+      renderCart();
+      // Open cart briefly to show change
+      openCart();
+      setTimeout(() => closeCart(), 2200);
+    }
+
+    // ---------- Cart panel open/close ----------
+    function openCart() { cartPanel.classList.add('open'); }
+    function closeCart() { cartPanel.classList.remove('open'); }
+    cartToggle.addEventListener('click', () => cartPanel.classList.toggle('open'));
+
+    // Close cart when clicking outside (desktop)
+    document.addEventListener('click', (e) => {
+      if (!cartPanel.contains(e.target) && !cartToggle.contains(e.target) && !e.target.matches('button.add')) {
+        // only close on larger screens
+        if (window.innerWidth > 640) closeCart();
+      }
+    });
+
+    // ---------- Search / filter ----------
+    searchBox.addEventListener('input', function(){
+      const q = this.value.trim().toLowerCase();
+      qsa('.product').forEach(prod => {
+        const name = prod.dataset.name.toLowerCase();
+        prod.style.display = name.includes(q) ? '' : 'none';
+      });
+    });
+    clearSearchBtn.addEventListener('click', function(){ searchBox.value = ''; searchBox.dispatchEvent(new Event('input')); });
+
+    // ---------- Checkout & Clear ----------
+    checkoutBtn.addEventListener('click', function(){
+      if (cart.length === 0) { alert('Your cart is empty. Add items first.'); return; }
+      // Simulate checkout flow (placeholder)
+      const total = calculateTotal();
+      alert('Checkout not integrated — Total: ' + formatINR(total) + '\n(This is a demo.)');
+    });
+
+    clearCartBtn.addEventListener('click', function(){
+      if (!confirm('Clear the cart?')) return;
+      cart = []; saveCart(); renderCart();
+    });
+
+    // ---------- Initialization ----------
+    (function init(){
+      // render cart from storage
+      renderCart();
+
+      // set year in footer
+      const yearEl = document.getElementById('year');
+      yearEl.textContent = new Date().getFullYear();
+
+      // Ensure keyboard accessibility: Enter key on category buttons
+      categoryButtons.forEach(btn => {
+        btn.addEventListener('keypress', (ev) => {
+          if (ev.key === 'Enter') btn.click();
+        });
+      });
+
+      // If user lands on small screen, show category selected
+      const activeBtn = document.querySelector('#categoryList button.active');
+      if (activeBtn) {
+        const first = activeBtn.dataset.target;
+        categories.forEach(sec => sec.style.display = sec.id === first ? '' : 'none');
+      }
+    })();
+
+    // Expose small debug on window for dev (optional)
+    window.__JWR = { cart, addToCart, renderCart };
+  </script>
+</body>
+</html>
